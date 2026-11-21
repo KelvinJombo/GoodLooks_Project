@@ -6,6 +6,7 @@
         Confirmed,
         Completed,
         Cancelled,
-        PaymentFailed
+        PaymentFailed,
+        Expired,
     }
 }

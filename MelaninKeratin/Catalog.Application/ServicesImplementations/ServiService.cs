@@ -79,5 +79,23 @@ namespace Catalog.Application.ServicesImplementations
 
             return ApiResponse<ServiceResponseDto>.Success(map, "The Service was updated Successfully", StatusCodes.Status200OK);
         }
+
+
+        public async Task<ServiceBookingDetailsDto?> GetBookingDetailsAsync(string serviceId, CancellationToken cancellationToken)
+        {
+            var service = await _repository.FindSingleAsync(x => x.Id == serviceId);
+
+            if (service is null)
+                return null;
+
+            return new ServiceBookingDetailsDto(
+                service.Id,
+                service.TenantId,
+                service.Name,
+                service.PriceTag,
+                service.DurationMinutes,
+                service.IsActive);
+        }
+
     }
 }

@@ -1,11 +1,4 @@
-﻿using Catalog.Domain.Models.Entities;
-using Catalog.Domain.Models.Enums;
-using Microsoft.AspNetCore.Http;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Microsoft.AspNetCore.Http;
 
 namespace Catalog.Application.Dtos.Product
 {

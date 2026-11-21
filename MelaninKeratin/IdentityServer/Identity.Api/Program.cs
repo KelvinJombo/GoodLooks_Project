@@ -1,7 +1,10 @@
 using Identity.Api.Data;
-using Identity.Api.Models;
+using Identity.Api.Exceptions;
+using Identity.Api.Models.Entities;
 using Identity.Api.Repository;
-using Identity.Api.Services;
+using Identity.Api.Services.Implementations;
+using Identity.Api.Services.Interfaces;
+using MassTransit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,15 +19,43 @@ builder.Services
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 
-
+builder.Services.AddServiceDiscovery();
 var connectionString =
     builder.Configuration.GetConnectionString("identitydb") ?? throw new InvalidOperationException(
         "Connection string 'identitydb' was not found.");
+
+var rabbitMqConnection =
+    builder.Configuration.GetConnectionString("messaging")
+    ?? throw new InvalidOperationException(
+        "RabbitMQ connection string 'messaging' was not configured.");
+
+
+
 
 builder.AddServiceDefaults();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+
+builder.Services.AddMassTransit(x =>
+{
+    x.AddEntityFrameworkOutbox<AppDbContext>(o =>
+    {
+        o.UsePostgres();
+        o.UseBusOutbox();
+    });
+
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        cfg.Host(new Uri(rabbitMqConnection));
+        cfg.ConfigureEndpoints(context);
+    });
+});
+
+
+
+
 
 builder.Services.AddIdentityServer(options =>
 {
@@ -89,8 +120,7 @@ builder.Services.ConfigureExternalCookie(options =>
 });
 
 
-builder.Services
-    .AddAuthentication()
+builder.Services.AddAuthentication()
     .AddGoogle(options =>
     {
         options.SignInScheme = IdentityConstants.ExternalScheme;
@@ -128,6 +158,10 @@ builder.Services
 
 builder.Services.AddRazorPages();
 
+builder.Services.AddAuthorization();
+builder.Services.AddProblemDetails();
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.Configure<IdentityOptions>(options =>
 {
@@ -149,12 +183,14 @@ builder.Services.AddScoped<IIdentityRepository, IdentityRepository>();
 builder.Services.AddScoped<IIdentityService, IdentityService>();
 builder.Services.AddScoped<IExternalLoginService, ExternalLoginService>();
 builder.Services.AddScoped<IIdentityEmailService, DevelopmentIdentityEmailService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
 app.MapDefaultEndpoints();
 
 
@@ -169,7 +205,7 @@ app.UseRouting();
 // IdentityServer includes the required authentication
 // middleware as part of its pipeline integration.
 app.UseIdentityServer();
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

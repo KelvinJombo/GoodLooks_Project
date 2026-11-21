@@ -10,6 +10,8 @@
     
     <PackageReference Include="FluentValidation" Version="9.5.4" />
     
+    <PackageReference Include="MassTransit.RabbitMQ" Version="9.2.5" />
+    
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.12" />
     
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.2" />
@@ -23,6 +25,7 @@
   </ItemGroup>	
 	
   <ItemGroup>
+    <Folder Include="HelpModel\" />
     <Folder Include="Validation\" />
   </ItemGroup>
 

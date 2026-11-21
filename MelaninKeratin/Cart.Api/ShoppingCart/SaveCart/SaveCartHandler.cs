@@ -2,7 +2,6 @@
 using Cart.Api.Data;
 using Cart.Api.Models;
 using FluentValidation;
-using System.Windows.Input;
 
 namespace Cart.Api.ShoppingCart.SaveCart
 {
@@ -18,6 +17,7 @@ namespace Cart.Api.ShoppingCart.SaveCart
             RuleFor(x => x.Cart.UserName).NotEmpty().WithMessage("UserName is required");
         }
     }
+
     public class SaveCartCommandHandler(ICartRepository repository) : ICommandHandler<SaveCartCommand, SaveCartResult>
     {
         public async Task<SaveCartResult> Handle(SaveCartCommand command, CancellationToken cancellationToken)

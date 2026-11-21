@@ -1,4 +1,5 @@
-﻿using Mapster;
+﻿using BuildingBlocks.Contracts.Orders;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Order.Application.Dtos;
 using Order.Application.Interfaces;
@@ -9,7 +10,7 @@ namespace Order.Infrastructure.Repositories
 {
     public sealed class OrderRepository(OrderDbContext context) : IOrderRepository
     {
-        public async Task<OrderResponse?> GetByIdAsync(Guid orderId, CancellationToken cancellationToken)
+        public async Task<OrderResponse?> GetByIdAsync(string orderId, CancellationToken cancellationToken)
         {
             var order = await context.Orders.Include(x => x.Items).FirstOrDefaultAsync(x => x.Id == orderId, cancellationToken);
 
@@ -29,15 +30,30 @@ namespace Order.Infrastructure.Repositories
             return orders.Adapt<IReadOnlyList<OrderResponse>>();
         }
 
+
+        public async Task<Ordering?> GetEntityByIdAsync(string orderId, CancellationToken cancellationToken)
+        {
+            return await context.Orders.Include(order => order.Items).FirstOrDefaultAsync(order => order.Id == orderId,
+                    cancellationToken);
+        }
+
+
         public async Task AddAsync(CreateOrderRequest order, CancellationToken cancellationToken)
         {
             var orderToAdd = order.Adapt<Ordering>();
             await context.Orders.AddAsync(orderToAdd, cancellationToken);
         }
 
+        public async Task AddAsync(Ordering order, CancellationToken cancellationToken)
+        {
+            await context.Orders.AddAsync(order, cancellationToken);
+        }
+
         public Task SaveChangesAsync(CancellationToken cancellationToken)
         {
             return context.SaveChangesAsync(cancellationToken);
         }
+
+        
     }
 }

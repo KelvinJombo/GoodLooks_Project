@@ -10,6 +10,9 @@ namespace Order.Infrastructure.Data
         public DbSet<Ordering> Orders => Set<Ordering>();
 
         public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+        public DbSet<Booking> Bookings => Set<Booking>();
+
+        public DbSet<ProfessionalWorkingHour> ProfessionalWorkingHours => Set<ProfessionalWorkingHour>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

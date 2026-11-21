@@ -11,6 +11,8 @@
     <PackageReference Include="Duende.IdentityServer" Version="7.4.13" />
     <PackageReference Include="Duende.IdentityServer.AspNetIdentity" Version="7.4.13" />
     <PackageReference Include="Duende.IdentityServer.EntityFramework" Version="7.4.13" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" Version="9.2.5" />
+    <PackageReference Include="MassTransit.RabbitMQ" Version="9.2.5" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" Version="9.0.20" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="9.0.20" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.20" />
@@ -28,6 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\MelaninKeratin.ServiceDefaults\MelaninKeratin.ServiceDefaults.csproj" />
   </ItemGroup>
 

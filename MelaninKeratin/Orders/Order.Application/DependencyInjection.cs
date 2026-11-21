@@ -8,9 +8,11 @@ namespace Order.Application
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
-            // Register application services here
+            // Register application services here           
+
             
             services.AddScoped<IOrderService, OrderService>();
+
             return services;
         }
     }

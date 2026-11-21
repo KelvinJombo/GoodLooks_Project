@@ -10,75 +10,83 @@ public sealed class PaymentService : IPaymentService
 {
     private readonly PaymentDbContext _db;
     private readonly IPaystackClient _paystack;
-    //private readonly IOrderPaymentLookup _orders;
+    private readonly IOrderPaymentLookup _orders;
     private readonly PaystackOptions _options;
 
-    public PaymentService(PaymentDbContext db, IPaystackClient paystack,/* IOrderPaymentLookup orders*/ IOptions<PaystackOptions> options)
+    public PaymentService(PaymentDbContext db, IPaystackClient paystack, IOrderPaymentLookup orders, IOptions<PaystackOptions> options)
     {
         _db = db;
         _paystack = paystack;
-        //_orders = orders;
+        _orders = orders;
         _options = options.Value;
     }
 
-    //public async Task<PaymentCheckoutResult> InitializeAsync(string orderId, string customerId, CancellationToken cancellationToken)
-    //{
-    //    var order = await _orders.GetPayableOrderAsync(orderId, customerId, cancellationToken);
+    public async Task<PaymentCheckoutResult> InitializeAsync(string orderId, string customerId, CancellationToken cancellationToken)
+    {
+        var order = await _orders.GetPayableOrderAsync(orderId, customerId, cancellationToken);
 
-    //    if (order is null || !order.IsPayable)
-    //    {
-    //        throw new InvalidOperationException("The order does not exist, does not belong to this customer, or is not payable.");
-    //    }
+        if (order is null || !order.IsPayable)
+        {
+            throw new InvalidOperationException("The order does not exist, does not belong to this customer, or is not payable.");
+        }
 
-    //    if (order.Amount <= 0)
-    //    {
-    //        throw new InvalidOperationException("The order amount must be greater than zero.");
-    //    }
+        if (order.Amount <= 0)
+        {
+            throw new InvalidOperationException("The order amount must be greater than zero.");
+        }
 
-    //    if (!string.Equals(order.Currency, _options.Currency, StringComparison.OrdinalIgnoreCase))
-    //    {
-    //        throw new InvalidOperationException("The order currency is not supported by this payment configuration.");
-    //    }
+        if (!string.Equals(order.Currency, _options.Currency, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("The order currency is not supported by this payment configuration.");
+        }
 
-    //    var amountInMinorUnits = checked((long)decimal.Round(order.Amount * 100m, 0, MidpointRounding.AwayFromZero));
+        var amountInMinorUnits = checked((long)decimal.Round(order.Amount * 100m, 0, MidpointRounding.AwayFromZero));
 
-    //    var reference = $"MK-{Guid.NewGuid():N}";
+        var existingPayment = await _db.Payments.SingleOrDefaultAsync(p => p.OrderId == order.OrderId &&
+                                     p.Status == PaymentStatus.Pending, cancellationToken);
 
-    //    var payment = new PaymentInfo
-    //    {
-    //        Id = Guid.NewGuid(),
-    //        OrderId = order.OrderId,
-    //        CustomerId = customerId,
-    //        Reference = reference,
-    //        Amount = order.Amount,
-    //        Currency = order.Currency.ToUpperInvariant(),
-    //        Status = PaymentStatus.Pending,
-    //        CreatedAtUtc = DateTime.UtcNow
-    //    };
+        if(existingPayment is not null)
+        {
+            return new PaymentCheckoutResult(existingPayment.Id, existingPayment.Reference, existingPayment.AuthorizationUrl!);
+        }   
 
-    //    _db.Payments.Add(payment);
-    //    await _db.SaveChangesAsync(cancellationToken);
+        var reference = $"MK-{Guid.NewGuid():N}";
 
-    //    try
-    //    {
-    //        var checkout = await _paystack.InitializeAsync(order.CustomerEmail, amountInMinorUnits, payment.Currency, reference, _options.CallbackUrl, cancellationToken);
+        var payment = new PaymentInfo
+        {
+            Id = Guid.NewGuid(),
+            OrderId = order.OrderId,
+            CustomerId = customerId,
+            Reference = reference,
+            Amount = order.Amount,
+            Currency = order.Currency.ToUpperInvariant(),
+            Status = PaymentStatus.Pending,
+            CreatedAtUtc = DateTime.UtcNow
+        };
 
-    //        payment.AuthorizationUrl = checkout.AuthorizationUrl;
-    //        payment.AccessCode = checkout.AccessCode;
-    //        payment.UpdatedAtUtc = DateTime.UtcNow;
+        _db.Payments.Add(payment);
+        await _db.SaveChangesAsync(cancellationToken);
 
-    //        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            var checkout = await _paystack.InitializeAsync(order.CustomerEmail, amountInMinorUnits, payment.Currency, reference, _options.CallbackUrl, cancellationToken);
 
-    //        return new PaymentCheckoutResult(payment.Id, payment.Reference, payment.AuthorizationUrl);
-    //    }
-    //    catch
-    //    {
-    //        // Keep the pending record for troubleshooting.
-    //        // A timeout does not prove that Paystack failed
-    //        // to initialize the transaction.
-    //        throw;
-    //    }
-    //}
+            payment.AuthorizationUrl = checkout.AuthorizationUrl;
+            payment.AccessCode = checkout.AccessCode;
+            payment.UpdatedAtUtc = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return new PaymentCheckoutResult(payment.Id, payment.Reference, payment.AuthorizationUrl);
+        }
+        catch
+        {
+            // Keep the pending record for troubleshooting.
+            // A timeout does not prove that Paystack failed
+            // to initialize the transaction.
+            throw;
+        }
+    }
 
     public async Task<PaystackVerification> VerifyAsync( string reference, string customerId, CancellationToken cancellationToken)
     {

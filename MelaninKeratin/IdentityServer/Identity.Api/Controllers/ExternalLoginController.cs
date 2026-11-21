@@ -1,6 +1,7 @@
 ﻿using Duende.IdentityServer.Services;
-using Identity.Api.Dtos;
-using Identity.Api.Services;
+using Identity.Api.Dtos.Logins;
+using Identity.Api.Models.Entities;
+using Identity.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -12,12 +13,12 @@ namespace Identity.Api.Controllers
     [ApiController]
     public sealed class ExternalLoginController : Controller
     {
-        private readonly SignInManager<Models.User> _signInManager;
+        private readonly SignInManager<User> _signInManager;
         private readonly IExternalLoginService _externalLoginService;
         private readonly IIdentityServerInteractionService _interaction;
 
         public ExternalLoginController(
-            SignInManager<Models.User> signInManager,
+            SignInManager<User> signInManager,
             IExternalLoginService externalLoginService,
             IIdentityServerInteractionService interaction)
         {

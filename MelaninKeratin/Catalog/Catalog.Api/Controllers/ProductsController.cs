@@ -73,5 +73,15 @@ namespace Catalog.Api.Controllers
             return NoContent();
         }
 
+
+        [HttpPost("batch")]
+        public async Task<IActionResult> GetProductQuote([FromBody] IReadOnlyCollection<AddBatchToCartRequest> request)
+        {
+            var response = await _productService.GetProductQuote(request);
+
+            return StatusCode(response.StatusCode, response);
+        }
+
+
     }
 }

@@ -1,4 +1,4 @@
-﻿using Identity.Api.Models;
+﻿using Identity.Api.Models.Entities;
 using Microsoft.AspNetCore.Identity;
 
 namespace Identity.Api.Repository
@@ -10,7 +10,14 @@ namespace Identity.Api.Repository
         public Task<User?> FindByEmailAsync(string email) => userManager.FindByEmailAsync(email);
 
         public Task<IdentityResult> CreateUserAsync(User user, string password) => 
-            userManager.CreateAsync(user, password);
+            userManager.CreateAsync(user, password);    
+
+        public Task<IdentityResult> AddToRoleAsync(User user, string role) =>
+            userManager.AddToRoleAsync(user, role);
+
+        public Task<IdentityResult> DeleteUserAsync(User user) =>
+            userManager.DeleteAsync(user);
+
 
         public Task<IdentityResult> UpdateUserAsync(User user) => userManager.UpdateAsync(user);
 

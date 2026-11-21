@@ -1,6 +1,7 @@
-﻿using Identity.Api.Dtos;
+﻿using Identity.Api.Dtos.Logins;
+using Identity.Api.Dtos.Register;
 using Identity.Api.Exceprions;
-using Identity.Api.Services;
+using Identity.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;

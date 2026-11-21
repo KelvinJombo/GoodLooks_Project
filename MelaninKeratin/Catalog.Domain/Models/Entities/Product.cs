@@ -12,6 +12,8 @@ namespace Catalog.Domain.Models.Entities
         public string Description { get; set; } = string.Empty;
         public string Brand { get; set; } = string.Empty;
         public decimal Price { get; set; }
+        public int StockQuantity { get; set; }
+        public bool IsActive { get; set; }
         public ProductType Type { get; set; }
         public string? TypeOption { get; set; }
         public ICollection<Photo> Photos { get; set; }

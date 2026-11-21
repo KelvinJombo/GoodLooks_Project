@@ -6,7 +6,7 @@ namespace Order.Domain.Entities
     {
         private readonly List<OrderItem> _items = [];
 
-        public Guid Id { get; private set; }
+        public string Id { get; private set; } = Guid.NewGuid().ToString();
 
         public string CustomerId { get; private set; } = string.Empty;
 
@@ -26,7 +26,11 @@ namespace Order.Domain.Entities
 
         private Ordering() { } // EF Core
 
-        public Ordering(string customerId, IEnumerable<OrderItem> items)
+
+        public Ordering(
+            string customerId,
+            IEnumerable<OrderItem> items,
+            string currency = "NGN")
         {
             if (string.IsNullOrWhiteSpace(customerId))
                 throw new ArgumentException("Customer ID is required.");
@@ -38,14 +42,18 @@ namespace Order.Domain.Entities
                 throw new InvalidOperationException(
                     "An order must contain at least one product.");
 
-            Id = Guid.NewGuid();
+            if (string.IsNullOrWhiteSpace(currency))
+                throw new ArgumentException("Currency is required.");
+            
             CustomerId = customerId;
+            Currency = currency;
             CreatedAtUtc = DateTime.UtcNow;
 
             _items.AddRange(orderItems);
 
             TotalAmount = _items.Sum(item => item.SubTotal);
         }
+
 
         public void SetPaymentReference(string reference)
         {
@@ -65,16 +73,11 @@ namespace Order.Domain.Entities
                 return;
 
             if (Status != OrderStatus.PendingPayment)
-                throw new InvalidOperationException(
-                    "This order cannot be confirmed.");
+                throw new InvalidOperationException("This order cannot be confirmed.");
 
-            if (!string.Equals(
-                PaymentReference,
-                reference,
-                StringComparison.Ordinal))
+            if (!string.Equals(PaymentReference, reference, StringComparison.Ordinal))
             {
-                throw new InvalidOperationException(
-                    "Payment reference does not match this order.");
+                throw new InvalidOperationException("Payment reference does not match this order.");
             }
 
             Status = OrderStatus.Confirmed;
@@ -86,8 +89,7 @@ namespace Order.Domain.Entities
             if (Status != OrderStatus.PendingPayment &&
                 Status != OrderStatus.Confirmed)
             {
-                throw new InvalidOperationException(
-                    "This order cannot be cancelled.");
+                throw new InvalidOperationException("This order cannot be cancelled.");
             }
 
             Status = OrderStatus.Cancelled;

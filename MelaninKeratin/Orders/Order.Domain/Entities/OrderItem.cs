@@ -1,10 +1,10 @@
-﻿namespace Order.Domain.Entities
-{
+﻿namespace Order.Domain.Entities;
+
     public sealed class OrderItem
     {
-        public Guid Id { get; private set; }
+        public string Id { get; private set; }
 
-        public Guid ProductId { get; private set; }
+        public string ProductId { get; private set; } = string.Empty;
 
         public string ProductName { get; private set; } = string.Empty;
 
@@ -16,9 +16,13 @@
 
         private OrderItem() { }
 
-        public OrderItem(Guid productId, string productName, int quantity, decimal unitPrice)
+        public OrderItem(
+            string productId,
+            string productName,
+            int quantity,
+            decimal unitPrice)
         {
-            if (productId == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(productId))
                 throw new ArgumentException("Product ID is required.");
 
             if (string.IsNullOrWhiteSpace(productName))
@@ -30,11 +34,10 @@
             if (unitPrice <= 0)
                 throw new ArgumentException("Price must be positive.");
 
-            Id = Guid.NewGuid();
+            Id = Guid.NewGuid().ToString();
             ProductId = productId;
             ProductName = productName;
             Quantity = quantity;
             UnitPrice = unitPrice;
         }
     }
-}

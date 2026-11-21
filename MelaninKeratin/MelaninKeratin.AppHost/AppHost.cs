@@ -1,3 +1,6 @@
+
+using Projects;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 // PostgreSQL server
@@ -5,40 +8,62 @@ var postgresServer = builder.AddPostgres("postgres-server");
 
 // PostgreSQL databases
 var identityDb = postgresServer.AddDatabase("identitydb");
-
 var cartDb = postgresServer.AddDatabase("cartdb");
+var catalogDb = postgresServer.AddDatabase("catalogdb");
+var paymentDb = postgresServer.AddDatabase("paymentdb");
 
-var catalogDb = postgresServer.AddDatabase("CatalogDb");
-
-var paymentDatabase = postgresServer.AddDatabase("paymentdb");
-
-
-// SQL Server resource
+// SQL Server and Order database
 var sqlServer = builder.AddSqlServer("sqlserver");
+var orderDb = sqlServer.AddDatabase("orderdb");
 
-// Order database hosted on SQL Server
-var orderDb = sqlServer.AddDatabase("orderDb");
+// RabbitMQ
+var messaging = builder.AddRabbitMQ("messaging");
 
-
+// ------------------------------------
 // Register microservices
+// ------------------------------------
 
-builder.AddProject<Projects.Payment_Api>("payment-api")
-    .WithReference(paymentDatabase);
+// Payment.Api
+var paymentApi = builder.AddProject<Projects.Payment_Api>("payment-api")
+    .WithReference(paymentDb)
+    .WithReference(messaging)
+    .WaitFor(paymentDb)
+    .WaitFor(messaging);
 
-builder.AddProject<Projects.Catalog_Api>("catalog-api")
-    .WithReference(catalogDb);
+// Catalog.Api
+var catalogApi = builder.AddProject<Projects.Catalog_Api>("catalog-api")
+    .WithReference(catalogDb)
+    .WithReference(messaging)
+    .WaitFor(catalogDb)
+    .WaitFor(messaging);
 
-builder.AddProject<Projects.Identity_Api>("identity-api")
+// Identity.Api
+var identityApi = builder.AddProject<Projects.Identity_Api>("identity-api")
     .WithReference(identityDb)
-    .WaitFor(identityDb);
+    .WithReference(messaging)
+    .WaitFor(identityDb)
+    .WaitFor(messaging);
 
-builder.AddProject<Projects.Order_Api>("order-api")
+// Order.Api
+var orderApi = builder.AddProject<Projects.Order_Api>("order-api")
     .WithReference(orderDb)
-    .WaitFor(orderDb);
+    .WithReference(catalogApi)
+    .WithReference(paymentApi)
+    .WithReference(messaging)
+    .WaitFor(orderDb)
+    .WaitFor(catalogApi)
+    .WaitFor(paymentApi)
+    .WaitFor(messaging);
 
-builder.AddProject<Projects.Cart_Api>("cart-api")
+// Cart.Api
+var cartApi = builder.AddProject<Projects.Cart_Api>("cart-api")
     .WithReference(cartDb)
-    .WaitFor(cartDb);
-
+    .WithReference(catalogApi)
+    .WithReference(orderApi)
+    .WithReference(messaging)
+    .WaitFor(cartDb)
+    .WaitFor(catalogApi)
+    .WaitFor(orderApi)
+    .WaitFor(messaging);
 
 builder.Build().Run();

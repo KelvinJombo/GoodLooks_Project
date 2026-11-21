@@ -10,6 +10,7 @@ namespace Catalog.Application.Interfaces.IService
         Task<ApiResponse<ServiceResponseDto>> GetServiById(string id);
         Task<ApiResponse<ServiceResponseDto>> UpdateServi(string id, UpdateServiceDto dto);
         Task<ApiResponse<bool>> DeleteServiById(string id);
+        Task<ServiceBookingDetailsDto?> GetBookingDetailsAsync(string serviceId, CancellationToken cancellationToken);
 
     }
 }

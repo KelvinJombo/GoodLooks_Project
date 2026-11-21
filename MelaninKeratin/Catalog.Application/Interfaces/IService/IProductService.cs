@@ -11,5 +11,6 @@ namespace Catalog.Application.Interfaces.IService
         Task<ApiResponse<IEnumerable<ProductResponseDto>>> GetProducts();
         Task<ApiResponse<ProductResponseDto>> UpdateProduct(string id, UpdateProductDto dto);
         Task<ApiResponse<bool>> DeleteProductById(string id);
+        Task<ApiResponse<AddBatchToCartResponse>> GetProductQuote(IReadOnlyCollection<AddBatchToCartRequest> requestedProducts);
     }
 }

@@ -52,6 +52,10 @@ namespace Catalog.Application.ServicesImplementations
             if (product != null)
                 _repository.DeleteAsync(product);
 
+
+            //await publishEndpoint.Publish(new ProductDeactivatedIntegrationEvent(product.Id, DateTime.UtcNow), ct);
+
+
             return ApiResponse<bool>.Success(true, "Product Deleted Successfully", StatusCodes.Status204NoContent);
         }
 
@@ -102,7 +106,93 @@ namespace Catalog.Application.ServicesImplementations
 
             _repository.Update(mapped);
 
+            //await publishEndpoint.Publish(new ProductUpdatedIntegrationEvent(
+            //            productInDb.Id,
+            //            productInDb.Name,
+            //            productInDb.Price,
+            //            productInDb.Currency,
+            //            productInDb.Image,
+            //            DateTime.UtcNow),
+            //                            ct);
+
             return ApiResponse<ProductResponseDto>.Success(productResponseDto, "Product Updated Successfully", StatusCodes.Status200OK);
         }
+
+
+        public async Task<ApiResponse<AddBatchToCartResponse>> GetProductQuote(IReadOnlyCollection<AddBatchToCartRequest> requestedProducts)
+        {
+            if (requestedProducts is null || requestedProducts.Count == 0)
+            {
+                return ApiResponse<AddBatchToCartResponse>.Failed(
+                    "At least one product is required.",
+                    StatusCodes.Status400BadRequest,
+                    new List<string>());
+            }
+
+            if (requestedProducts.Any(x =>
+                string.IsNullOrWhiteSpace(x.ProductId) ||
+                x.Quantity <= 0))
+            {
+                return ApiResponse<AddBatchToCartResponse>.Failed(
+                    "Each product must have a valid ID and a quantity greater than zero.",
+                    StatusCodes.Status400BadRequest,
+                    new List<string>());
+            }
+
+            var quantitiesByProductId = requestedProducts
+                .GroupBy(x => x.ProductId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Sum(x => x.Quantity));
+
+            var products = await _repository.FindAsync(
+                product => quantitiesByProductId.Keys.Contains(product.Id));
+
+            var productsById = products.ToDictionary(product => product.Id);
+
+            var missingProductIds = quantitiesByProductId.Keys
+                .Where(productId => !productsById.ContainsKey(productId))
+                .ToList();
+
+            if (missingProductIds.Count > 0)
+            {
+                return ApiResponse<AddBatchToCartResponse>.Failed(
+                    $"The following products were not found: {string.Join(", ", missingProductIds)}",
+                    StatusCodes.Status404NotFound,
+                    missingProductIds);
+            }
+
+            var items = quantitiesByProductId.Select(entry =>
+            {
+                var product = productsById[entry.Key];
+                var requestedQuantity = entry.Value;
+                var isAvailable = product.StockQuantity >= requestedQuantity;
+
+                return new ProductQuoteItemResponse
+                {
+                    ProductId = product.Id,
+                    ProductName = product.Name,
+                    UnitPrice = product.Price,
+                    RequestedQuantity = requestedQuantity,
+                    AvailableQuantity = product.StockQuantity,
+                    IsAvailable = isAvailable,
+                    TotalPrice = product.Price * requestedQuantity
+                };
+            }).ToList();
+
+            var quote = new AddBatchToCartResponse
+            {
+                Items = items,
+                GrandTotal = items.Sum(item => item.TotalPrice),
+                AllProductsAvailable = items.All(item => item.IsAvailable)
+            };
+
+            return ApiResponse<AddBatchToCartResponse>.Success(
+                quote,
+                "Product quote calculated successfully.",
+                StatusCodes.Status200OK);
+        }
+
+
     }
 }

@@ -1,6 +1,6 @@
 ﻿using Duende.IdentityServer.EntityFramework.DbContexts;
 using Duende.IdentityServer.EntityFramework.Mappers;
-using Identity.Api.Models;
+using Identity.Api.Models.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,7 +30,7 @@ public static class Seeder
         var userManager =
             services.GetRequiredService<UserManager<User>>();
 
-        await SeedUsersAndRolesAsync(roleManager, userManager);
+        await SeedUsersAndRolesAsync(roleManager, userManager, services.GetRequiredService<IConfiguration>());
 
         // 3. Seed Duende configuration.
         var configContext =
@@ -44,15 +44,23 @@ public static class Seeder
     }
 
 
-    private static async Task SeedUsersAndRolesAsync(RoleManager<IdentityRole> roleManager, UserManager<User> userManager)
+    private static async Task SeedUsersAndRolesAsync(RoleManager<IdentityRole> roleManager, UserManager<User> userManager, IConfiguration configuration)
     {
-        const string roleName = "Admin";
-        const string email = "admin@example.com";
+        string[] roles =
+        [
+            "Admin",
+        "Professional",
+        "Customer"
+        ];
 
-        if (!await roleManager.RoleExistsAsync(roleName))
+        // 1. Create roles if they don't exist.
+        foreach (var role in roles)
         {
+            if (await roleManager.RoleExistsAsync(role))
+                continue;
+
             var roleResult = await roleManager.CreateAsync(
-                new IdentityRole(roleName));
+                new IdentityRole(role));
 
             if (!roleResult.Succeeded)
             {
@@ -62,6 +70,18 @@ public static class Seeder
             }
         }
 
+        // 2. Read administrator credentials from configuration.
+        var email = configuration["SeedAdmin:Email"];
+        var password = configuration["SeedAdmin:Password"];
+
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                "Seed administrator credentials are missing from configuration.");
+        }
+
+        // 3. Find or create the administrator.
         var user = await userManager.FindByEmailAsync(email);
 
         if (user is null)
@@ -73,14 +93,9 @@ public static class Seeder
                 EmailConfirmed = true,
                 FirstName = "System",
                 LastName = "Administrator",
-                Address = "123 Main St, Anytown, USA",
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                CreatedAtUtc = DateTime.UtcNow,
+                UpdatedAtUtc = DateTime.UtcNow
             };
-
-            // Use a development-only password from configuration
-            // or user secrets instead of hard-coding credentials.
-            var password = "ChangeThis_DevOnly_123!";
 
             var result = await userManager.CreateAsync(user, password);
 
@@ -92,10 +107,10 @@ public static class Seeder
             }
         }
 
-        if (!await userManager.IsInRoleAsync(user, roleName))
+        // 4. Ensure the administrator has the Admin role.
+        if (!await userManager.IsInRoleAsync(user, "Admin"))
         {
-            var result = await userManager.AddToRoleAsync(
-                user, roleName);
+            var result = await userManager.AddToRoleAsync(user, "Admin");
 
             if (!result.Succeeded)
             {
