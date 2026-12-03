@@ -7,7 +7,6 @@ using Identity.Api.Models.Entities;
 using Identity.Api.Models.Enums;
 using Identity.Api.Services.Interfaces;
 using MassTransit;
-using MassTransit.Internals.ImTools;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,9 +21,7 @@ namespace Identity.Api.Services.Implementations
             if (user is null)
                 return null;
 
-            var profile = await context.CustomerProfiles
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.UserId == userId, ct);
+            var profile = await context.CustomerProfiles.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == userId, ct);
 
             if (profile is null)
                 return null;
@@ -67,8 +64,7 @@ namespace Identity.Api.Services.Implementations
 
         public async Task<ProfessionalProfileResponse> CreateProfessionalProfileAsync(string userId, CreateProfessionalProfileRequest request, CancellationToken ct)
         {
-            var user = await userManager.FindByIdAsync(userId)
-                ?? throw new KeyNotFoundException("User not found.");
+            var user = await userManager.FindByIdAsync(userId) ?? throw new KeyNotFoundException("User not found.");
 
             var existingProfile = await context.ProfessionalProfiles
                 .AnyAsync(x => x.UserId == userId, ct);

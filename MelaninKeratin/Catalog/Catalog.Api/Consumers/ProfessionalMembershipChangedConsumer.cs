@@ -6,12 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Catalog.Api.Consumers
 {
-    public sealed class ProfessionalMembershipChangedConsumer(
-    CatalogDbContext dbContext)
+    public sealed class ProfessionalMembershipChangedConsumer(CatalogDbContext dbContext)
     : IConsumer<ProfessionalMembershipChangedIntegrationEvent>
     {
-        public async Task Consume(
-            ConsumeContext<ProfessionalMembershipChangedIntegrationEvent> context)
+        public async Task Consume(ConsumeContext<ProfessionalMembershipChangedIntegrationEvent> context)
         {
             var message = context.Message;
 

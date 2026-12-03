@@ -16,8 +16,7 @@ namespace Catalog.Api.Consumers
 
             if (tenant is null)
             {
-                logger.LogWarning(
-                    "Cannot reactivate tenant {TenantId}: local projection not found.",
+                logger.LogWarning("Cannot reactivate tenant {TenantId}: local projection not found.",
                     message.TenantId);
 
                 return;
@@ -26,12 +25,9 @@ namespace Catalog.Api.Consumers
             tenant.IsActive = true;
             tenant.UpdatedAtUtc = message.ReactivatedAtUtc;
 
-            await dbContext.SaveChangesAsync(
-                context.CancellationToken);
+            await dbContext.SaveChangesAsync(context.CancellationToken);
 
-            logger.LogInformation(
-                "Tenant {TenantId} was reactivated in Catalog.Api.",
-                message.TenantId);
+            logger.LogInformation("Tenant {TenantId} was reactivated in Catalog.Api.", message.TenantId);
         }
     }
 }

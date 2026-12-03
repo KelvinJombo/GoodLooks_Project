@@ -136,18 +136,13 @@ namespace Order.Application.Services
 
             await orderRepository.SaveChangesAsync(cancellationToken);
 
-            var callbackUrl = configuration["Payment:CallbackUrl"]
-                ?? throw new InvalidOperationException(
-                    "Payment callback URL is not configured.");
+            //var callbackUrl = configuration["Payment:CallbackUrl"]
+            //    ?? throw new InvalidOperationException(
+            //        "Payment callback URL is not configured.");
 
             // Initialize payment through Payment.Api.
             var payment = await paymentClient.InitializeAsync(new InitializePaymentRequest( order.Id), cancellationToken);
-                //    customerId,
-                //    customerEmail,
-                //    order.TotalAmount,
-                //    order.Currency,
-                //    callbackUrl),
-                //cancellationToken);
+                
 
             // Store the reference returned by Payment.Api.
             order.SetPaymentReference(payment.Reference);
